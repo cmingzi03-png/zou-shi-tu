@@ -1,0 +1,52 @@
+[
+  {
+    "code": "600185",
+    "name": "珠免集团",
+    "market": "stock",
+    "added_at": "2026-07-30 10:04"
+  },
+  {
+    "code": "600515",
+    "name": "海南机场",
+    "market": "stock",
+    "added_at": "2026-07-30 10:49"
+  },
+  {
+    "code": "002291",
+    "name": "遥望科技",
+    "market": "stock",
+    "added_at": "2026-07-30 11:02"
+  },
+  {
+    "code": "JD0",
+    "name": "鸡蛋连续",
+    "market": "future",
+    "added_at": "2026-07-31 14:11"
+  },
+  {
+    "code": "HC0",
+    "name": "热轧卷板连续",
+    "market": "future",
+    "added_at": "2026-07-31 14:11"
+  },
+  {
+    "code": "SF0",
+    "name": "硅铁连续",
+    "market": "future",
+    "added_at": "2026-07-31 14:11"
+  },
+  {
+    "code": "PB0",
+    "name": "铅连续",
+    "market": "future",
+    "added_at": "2026-07-31 14:12"
+  },
+  {
+    "code": "AU0",
+    "name": "沪金",
+    "market": "future",
+    "period": "5min",
+    "note": "黄金5分钟趋势跟踪",
+    "added_at": "2026-08-03 10:32"
+  }
+]

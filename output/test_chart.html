@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Chart Test</title>
+<script src="/chart-lib.js"></script>
+<style>
+body { margin:0; background:#1a1a2e; }
+#chart { width:100%; height:400px; }
+</style>
+</head>
+<body>
+<div id="chart"></div>
+<div id="status" style="color:#fff;padding:20px;font-family:monospace"></div>
+<script>
+var s = document.getElementById('status');
+s.innerHTML = 'Step 1: Page loaded<br>';
+
+if (typeof LightweightCharts === 'undefined') {
+  s.innerHTML += 'ERROR: LightweightCharts global not found!<br>';
+} else {
+  s.innerHTML += 'Step 2: LightweightCharts OK<br>';
+  try {
+    var chart = LightweightCharts.createChart(document.getElementById('chart'), {
+      width: 800, height: 400,
+      layout: { background: { color: '#13132b' }, textColor: '#aaa' }
+    });
+    var cs = chart.addCandlestickSeries({
+      upColor: '#e94560', downColor: '#26a69a'
+    });
+    cs.setData([
+      { time: '2024-01-01', open: 100, high: 105, low: 98, close: 103 },
+      { time: '2024-01-02', open: 103, high: 108, low: 101, close: 107 },
+      { time: '2024-01-03', open: 107, high: 110, low: 104, close: 106 },
+      { time: '2024-01-04', open: 106, high: 109, low: 102, close: 108 },
+      { time: '2024-01-05', open: 108, high: 115, low: 107, close: 112 }
+    ]);
+    s.innerHTML += 'Step 3: Chart created SUCCESS! ✅';
+    s.style.color = '#26a69a';
+  } catch(e) {
+    s.innerHTML += 'ERROR creating chart: ' + e.message;
+    s.style.color = '#e94560';
+  }
+}
+</script>
+</body>
+</html>

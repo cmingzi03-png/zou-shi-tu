@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K线相似匹配</title>
+<script src="/chart-lib.js"></script>
+<style>
+/* === COMPONENT: styles.css === */
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>📈 形态匹配</h1>
+  <div class="search-box">
+    <input type="text" id="stock-input" placeholder="输入代码或名称，如 RB0 / 600519..." autocomplete="off">
+    <div id="suggestions" style="position:absolute;top:100%;left:0;display:none;background:var(--bg-header);border:1px solid var(--border);border-radius:0 0 var(--radius) var(--radius);max-height:200px;overflow-y:auto;z-index:100;width:100%"></div>
+    <button onclick="loadStock()">加载</button>
+  </div>
+  <div id="stats-info" style="margin-left:8px"></div>
+  <span id="ctp-indicator" onclick="toggleCtpDialog()" title="CTP实时行情">
+    <span id="ctp-dot"></span>
+    <span id="ctp-status-text">CTP未连接</span>
+  </span>
+</div>
+<div class="toolbar">
+  <select id="search-mode" onchange="onSearchModeChange()">
+    <option value="price">📈 价格形态</option>
+    <option value="macd">📊 MACD形态</option>
+    <option value="shape" selected>🧬 纯形态</option>
+  </select>
+  <span class="toolbar-sep"></span>
+  <span id="shape-sub-mode" style="font-size:12px;display:none">
+    <label style="cursor:pointer;margin-right:12px;color:#e0e0e0"><input type="radio" name="shape-sub" value="current" checked onchange="onShapeSubModeChange()"> 当前选股</label>
+    <label style="cursor:pointer;color:var(--text-dim)"><input type="radio" name="shape-sub" value="history" onchange="onShapeSubModeChange()"> 历史回测</label>
+  </span>
+  <span class="toolbar-sep"></span>
+  <select id="period-selector" onchange="onPeriodChange()">
+    <option value="1min">1分钟</option><option value="5min">5分钟</option><option value="30min">30分钟</option><option value="60min">60分钟</option>
+    <option value="daily" selected>日线</option><option value="weekly">周线</option><option value="monthly">月线</option>
+  </select>
+  <select id="market-filter">
+    <option value="all">全部 (A股+期货)</option><option value="stock" selected>仅A股</option><option value="future">仅期货</option>
+  </select>
+  <span class="toolbar-sep"></span>
+  <button onclick="doSearch()" class="btn btn-primary">🔍 搜索相似走势</button>
+  <button onclick="showSaveDialog()" class="btn btn-secondary">💾 保存此段</button>
+  <button onclick="toggleWatchlist()" id="watchlist-btn" class="btn btn-ghost">⭐ 加自选</button>
+  <span id="auto-boundary-btn" style="display:none">
+    <button onclick="toggleAutoBoundary()" id="btn-auto-boundary" class="btn btn-ghost" style="font-size:11px">🎯 自动边界</button>
+  </span>
+  <span style="flex:1"></span>
+  <input type="date" id="date-start" onchange="onDateInput()">
+  <span style="color:var(--text-faint);font-size:12px">→</span>
+  <input type="date" id="date-end" onchange="onDateInput()">
+  <button onclick="resetSelection()" class="btn btn-ghost" style="font-size:13px;width:var(--input-h);padding:0" title="重置选择">↺</button>
+</div>
+<div class="main">
+  <div class="chart-panel">
+    <div id="hint" class="hint">👆 在K线图上点击起点，再点击终点来选择走势段</div>
+    <div style="display:flex;gap:4px;flex:1;min-height:0" id="charts-wrapper">
+      <div style="display:flex;flex-direction:column;min-height:0;gap:0;flex:1;min-width:0" id="chart-left-col">
+        <div class="chart-container" id="chart" style="flex:1"></div>
+        <div class="macd-container" id="macd-chart" style="flex:none"><div class="macd-label">MACD (12, 26, 9)</div></div>
+      </div>
+    </div>
+    <div class="overlay" id="overlay">搜索中...</div>
+  </div>
+  <div class="result-panel" id="results">
+    <div class="tab-nav">
+      <button class="tab-btn active" onclick="switchTab('search')">🔍 搜索 <span class="tab-badge" id="search-badge" style="display:none">0</span></button>
+      <button class="tab-btn" onclick="switchTab('saved')" id="saved-tab-btn">📌 已保存 <span class="tab-badge" id="saved-badge" style="display:none">0</span></button>
+      <button class="tab-btn" onclick="switchTab('watchlist')" id="watchlist-tab-btn">⭐ 自选 <span class="tab-badge" id="watchlist-badge" style="display:none">0</span></button>
+      <button class="tab-btn" onclick="switchTab('alerts')" id="alerts-tab-btn">🔔 提醒 <span class="tab-badge" id="alert-badge" style="display:none">0</span></button>
+    </div>
+    <div class="result-panel-inner">
+      <div class="tab-content active" id="tab-search">
+        <div class="sort-bar">
+          <span>排序:</span>
+          <span class="sort-opt active" onclick="onSortModeChange()" data-sort="score">📊 综合</span>
+          <span class="sort-opt" onclick="onSortModeChange()" data-sort="contour">🧬 轮廓</span>
+          <span class="sort-opt" onclick="onSortModeChange()" data-sort="skeleton">🦴 骨架</span>
+          <span class="sort-opt" onclick="onSortModeChange()" data-sort="dtw">📐 纹理</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:11px;color:var(--text-dim)">
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer">
+            <input type="checkbox" id="live-refresh" onchange="onLiveRefreshChange()"> 🔄 实时刷新
+          </label>
+          <select id="refresh-interval" onchange="onLiveRefreshChange()" style="height:24px;font-size:11px;background:var(--bg-card);border:1px solid var(--border);color:var(--text-dim);border-radius:3px;padding:0 4px">
+            <option value="300" selected>5分钟</option><option value="900">15分钟</option><option value="1800">30分钟</option>
+          </select>
+          <span id="refresh-status" style="color:var(--success)"></span>
+        </div>
+        <div id="search-results"><div class="empty">暂无搜索事件<br><span style="font-size:12px;color:var(--text-faint)">选择股票和日期范围后搜索相似走势</span></div></div>
+      </div>
+      <div class="tab-content" id="tab-saved">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px">
+          <span style="font-size:11px;color:var(--text-faint)">勾选多个片段 → 批量搜索，按命中片段数出共识榜</span>
+          <button id="batch-search-btn" onclick="batchSearch()" class="btn btn-primary" style="font-size:11px;height:26px;padding:0 10px">🔍 批量搜索 (0)</button>
+        </div>
+        <div id="saved-list"><div class="saved-empty"><div class="icon">📌</div>暂无已保存的走势片段<br><span style="font-size:12px;color:var(--text-faint)">选中走势段后点击「💾 保存此段」</span></div></div>
+      </div>
+      <div class="tab-content" id="tab-watchlist">
+        <div id="watchlist-list"><div class="saved-empty"><div class="icon">⭐</div>暂无自选标的<br><span style="font-size:12px;color:var(--text-faint)">加载股票后点击「⭐ 加自选」</span></div></div>
+      </div>
+      <div class="tab-content" id="tab-alerts">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:13px;color:var(--accent);font-weight:bold">📡 运行中的监控</span>
+          <button onclick="markAllAlertsRead()" class="btn btn-ghost" style="font-size:11px;height:24px">全部已读</button>
+        </div>
+        <div id="monitor-list"><div class="saved-empty" style="padding:14px"><span style="font-size:12px;color:var(--text-faint)">暂无监控<br>在「📌 已保存」片段上点「🔔 监控」创建</span></div></div>
+        <div style="font-size:13px;color:var(--accent);font-weight:bold;margin:12px 0 8px">🔔 提醒历史</div>
+        <div id="alert-list"><div class="saved-empty" style="padding:14px"><span style="font-size:12px;color:var(--text-faint)">暂无提醒</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<select id="sort-mode" style="display:none"><option value="score">综合</option><option value="contour">轮廓</option><option value="skeleton">骨架</option><option value="dtw">纹理</option></select>
+<span id="query-info" style="display:none"></span>
+<div class="toast" id="toast"></div>
+<div id="ctp-dialog" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--bg-header);border:1px solid var(--border);border-radius:8px;padding:20px;z-index:1000;min-width:360px;box-shadow:0 8px 32px rgba(0,0,0,0.5)">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <b style="color:var(--info)">🔌 CTP 行情连接</b>
+    <button onclick="toggleCtpDialog()" style="background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:18px">✕</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <input id="ctp-front" placeholder="前置地址 (默认Simnow)" style="background:var(--bg-card);border:1px solid var(--border);color:#e0e0e0;padding:8px;border-radius:4px;font-size:13px">
+    <input id="ctp-broker" placeholder="经纪商代码 (默认9999)" style="background:var(--bg-card);border:1px solid var(--border);color:#e0e0e0;padding:8px;border-radius:4px;font-size:13px">
+    <input id="ctp-user" placeholder="用户代码" style="background:var(--bg-card);border:1px solid var(--border);color:#e0e0e0;padding:8px;border-radius:4px;font-size:13px">
+    <input id="ctp-pass" type="password" placeholder="密码" style="background:var(--bg-card);border:1px solid var(--border);color:#e0e0e0;padding:8px;border-radius:4px;font-size:13px">
+    <button onclick="ctpConnect()" id="ctp-connect-btn" style="background:var(--success);color:#fff;border:none;padding:10px;border-radius:4px;cursor:pointer;font-size:14px">连接</button>
+    <button onclick="ctpDisconnect()" id="ctp-disconnect-btn" style="display:none;background:var(--accent);color:#fff;border:none;padding:10px;border-radius:4px;cursor:pointer;font-size:14px">断开</button>
+    <div id="ctp-msg" style="font-size:12px;color:var(--text-dim);min-height:18px"></div>
+  </div>
+  <div id="ctp-recent" style="margin-top:12px;font-size:11px;color:var(--text-faint);max-height:120px;overflow-y:auto"></div>
+</div>
+<div id="ctp-overlay" onclick="toggleCtpDialog()" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:999"></div>
+
+<!-- SCRIPTS -->
+<script>
+/* === COMPONENT: app.js === */
+</script>
+</body>
+</html>

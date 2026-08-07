@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# macOS
+.DS_Store
+
+# CTP 残留
+*.con
+
+# 缓存数据（从 AKShare 拉取的行情缓存）
+data/stocks/
+data/futures/
+data/price_cache.npz
+data/price_cache_meta.csv
+data/market_index.db
+
+# CTP 凭证（含密码）
+data/ctp_creds.json
+
+# 虚拟环境
+vnpy_venv/
+venv/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# 临时输出
+output/*.csv
+output/ui_prototype.html

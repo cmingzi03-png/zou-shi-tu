@@ -1,0 +1,95 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Mini Chart Debug</title>
+<script src="/chart-lib.js"></script>
+<style>body{font-family:monospace;background:#1a1a2e;color:#e0e0e0;padding:20px}</style></head><body>
+<h2>Mini Chart Debug</h2>
+<div id="log" style="color:#4ade80;font-size:12px;margin:8px 0;max-height:300px;overflow-y:auto"></div>
+
+<div id="shape-compare-panel" style="margin-bottom:12px;padding:10px;background:#0d0d1f;border-radius:6px;border:1px solid #2a2a4e">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <span style="font-size:13px;color:#e94560;font-weight:bold">📊 形态对比</span>
+    <span id="shape-cmp-label" style="font-size:11px;color:#888"></span>
+    <button onclick="$('shape-compare-panel').style.display='none'" style="background:none;border:none;color:#666;cursor:pointer;font-size:14px">✕</button>
+  </div>
+  <div style="display:flex;gap:8px">
+    <div style="flex:1"><div id="shape-cmp-q-label" style="font-size:11px;color:#e94560;margin-bottom:4px;text-align:center"></div><div id="shape-cmp-query" style="height:160px;background:#111"></div></div>
+    <div style="flex:1"><div id="shape-cmp-m-label" style="font-size:11px;color:#4fc3f7;margin-bottom:4px;text-align:center"></div><div id="shape-cmp-match" style="height:160px;background:#111"></div></div>
+  </div>
+</div>
+
+<button onclick="runTest('daily')">测试日线数据</button>
+<button onclick="runTest('unix')">测试 Unix 时间戳</button>
+<button onclick="runTest('number')">测试数字索引</button>
+
+<script>
+function $(id) { return document.getElementById(id); }
+function L(msg) { var el=$('log'); el.innerHTML += msg+'<br>'; el.scrollTop=el.scrollHeight; console.log(msg); }
+
+var createChart = LightweightCharts.createChart;
+
+function drawMiniChart(containerId, candles, upColor, downColor) {
+  var ctn = $(containerId);
+  L(containerId + ': ctn=' + !!ctn + ' w=' + (ctn?.clientWidth||0) + ' candles=' + (candles?.length||0) + ' first_time=' + JSON.stringify(candles?.[0]?.time) + ' type=' + typeof candles?.[0]?.time);
+  if (!ctn || !candles?.length) { L('  FAIL: no container or data'); return; }
+  ctn.innerHTML = '';
+  try {
+    var mc = createChart(ctn, {
+      layout: { background: { color: '#13132b' }, textColor: '#888' },
+      grid: { vertLines: { visible: false }, horzLines: { visible: false } },
+      rightPriceScale: { borderVisible: false, visible: false },
+      timeScale: { borderVisible: false, visible: false },
+      crosshair: { mode: 0 },
+      width: Math.max(ctn.clientWidth, 100),
+      height: 160,
+      handleScroll: { vertTouchDrag: false, horzTouchDrag: false },
+      handleScale: { vertTouchDrag: false, horzTouchDrag: false },
+    });
+    var cs = mc.addCandlestickSeries({
+      upColor: upColor, downColor: downColor,
+      borderUpColor: upColor, borderDownColor: downColor,
+      wickUpColor: upColor, wickDownColor: downColor,
+    });
+    cs.setData(candles);
+    mc.timeScale().fitContent();
+    L('  OK');
+  } catch(e) {
+    L('  ERROR: ' + e.message);
+    ctn.innerHTML = '<span style="color:red">' + e.message + '</span>';
+  }
+}
+
+function runTest(mode) {
+  L('--- Testing ' + mode + ' ---');
+  var qCandles = [], mCandles = [];
+  var baseDate = new Date('2024-01-01');
+  var baseUnix = Math.floor(Date.now()/1000) - 86400*60;
+  for (var i=0; i<30; i++) {
+    var o=100+Math.sin(i*0.3)*5, c=o+(Math.random()-0.5)*3;
+    var timeVal;
+    if (mode==='daily') { var d=new Date(baseDate); d.setDate(d.getDate()+i); timeVal=d.toISOString().slice(0,10); }
+    else if (mode==='unix') timeVal = baseUnix + i*86400;
+    else timeVal = i;
+    qCandles.push({time:timeVal, open:o, high:Math.max(o,c)+1, low:Math.min(o,c)-1, close:c});
+  }
+  for (var i=0; i<33; i++) {
+    var o2=50+Math.cos(i*0.25)*3, c2=o2+(Math.random()-0.5)*2;
+    var timeVal2;
+    if (mode==='daily') { var d2=new Date(baseDate); d2.setDate(d2.getDate()+i); timeVal2=d2.toISOString().slice(0,10); }
+    else if (mode==='unix') timeVal2 = baseUnix + i*86400;
+    else timeVal2 = i;
+    mCandles.push({time:timeVal2, open:o2, high:Math.max(o2,c2)+1, low:Math.min(o2,c2)-1, close:c2});
+  }
+  L('Query: ' + qCandles.length + ' candles, first=' + JSON.stringify(qCandles[0]));
+  L('Match: ' + mCandles.length + ' candles, first=' + JSON.stringify(mCandles[0]));
+
+  $('shape-cmp-label').textContent = '查询 ' + qCandles.length + '根 vs 匹配 ' + mCandles.length + '根';
+  $('shape-cmp-q-label').textContent = '查询段 (' + qCandles.length + '根) ' + mode;
+  $('shape-cmp-m-label').textContent = '匹配段 (' + mCandles.length + '根) ' + mode;
+  $('shape-cmp-query').innerHTML = '';
+  $('shape-cmp-match').innerHTML = '';
+
+  L('  Calling drawMiniChart...');
+  drawMiniChart('shape-cmp-query', qCandles, '#e94560', '#26a69a');
+  drawMiniChart('shape-cmp-match', mCandles, '#e94560', '#26a69a');
+  L('  Done.');
+}
+</script></body></html>
