@@ -12,8 +12,6 @@ __pycache__/
 # 缓存数据（从 AKShare 拉取的行情缓存）
 data/stocks/
 data/futures/
-data/price_cache.npz
-data/price_cache_meta.csv
 data/market_index.db
 
 # CTP 凭证（含密码）
