@@ -1022,21 +1022,30 @@ def _background_fetch_minute_data():
 
 
 if __name__ == "__main__":
+    import os
     import socket
     import threading
-    hostname = socket.gethostname()
-    print(f"\n  K线相似匹配 Web 应用 v0.3")
-    print(f"  本地访问: http://localhost:8765")
-    print(f"  局域网访问: http://{hostname}.local:8765")
-    print(f"  说明文档: http://localhost:8765/docs")
-    print(f"  按 Ctrl+C 停止\n")
+
+    is_render = os.getenv("RENDER", "") == "true"
+    port = int(os.getenv("PORT", "8765"))
+
+    if not is_render:
+        hostname = socket.gethostname()
+        print(f"\n  K线相似匹配 Web 应用 v0.3")
+        print(f"  本地访问: http://localhost:{port}")
+        print(f"  局域网访问: http://{hostname}.local:{port}")
+        print(f"  说明文档: http://localhost:{port}/docs")
+        print(f"  按 Ctrl+C 停止\n")
+
     alert_engine.start_alert_engine()
-    # 后台持续拉取期货分钟数据
-    threading.Thread(target=_background_fetch_minute_data, daemon=True).start()
-    # 自动连接 CTP（如果之前保存过凭证）
-    if _start_ctp():
-        print("  ✅ CTP 行情自动连接中...")
-    else:
-        print("  💡 CTP 未配置，可在页面右上角手动连接")
-    print()
-    uvicorn.run(app, host="0.0.0.0", port=8765, log_level="warning")
+
+    if not is_render:
+        # 本地环境：后台持续拉取期货分钟数据 + CTP 自动连接
+        threading.Thread(target=_background_fetch_minute_data, daemon=True).start()
+        if _start_ctp():
+            print("  ✅ CTP 行情自动连接中...")
+        else:
+            print("  💡 CTP 未配置，可在页面右上角手动连接")
+        print()
+
+    uvicorn.run(app, host="0.0.0.0", port=port, log_level="warning")
