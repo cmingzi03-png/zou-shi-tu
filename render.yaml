@@ -2,7 +2,7 @@ services:
   - type: web
     name: zou-shi-tu
     runtime: python
-    buildCommand: pip install -r requirements-render.txt
+    buildCommand: pip install -r requirements-render.txt && python build_cache_futures.py
     startCommand: python server.py
     envVars:
       - key: RENDER
