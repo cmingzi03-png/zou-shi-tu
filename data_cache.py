@@ -120,10 +120,15 @@ def load_cache() -> dict:
         return _cache
 
     if not CACHE_PATH.exists():
-        raise FileNotFoundError(
-            f"缓存文件不存在: {CACHE_PATH}\n"
-            f"请先运行: python data_cache.py build"
-        )
+        print(f"[data_cache] 缓存文件不存在，返回空缓存（将使用 CSV 文件逐个查询，速度较慢）")
+        _cache = {
+            "dates": np.array([], dtype=str),
+            "prices": np.array([[]], dtype=np.float32),
+            "volumes": np.array([[]], dtype=np.float32),
+            "code_to_col": {},
+            "col_to_code": {},
+        }
+        return _cache
 
     t0 = time.time()
     data = np.load(CACHE_PATH, allow_pickle=True)
